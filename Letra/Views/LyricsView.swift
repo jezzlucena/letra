@@ -4,6 +4,8 @@ import SwiftUI
 struct LyricsView: View {
     let lines: [LyricLine]
     let currentLineIndex: Int?
+    let currentLineProgress: CGFloat
+    var onLineTapped: ((LyricLine) -> Void)?
 
     @State private var hasScrolledManually = false
     @State private var autoScrollResumeTask: Task<Void, Never>?
@@ -40,7 +42,7 @@ struct LyricsView: View {
                     }
                 }
             )
-            .onChange(of: currentLineIndex) { newIndex in
+            .onChange(of: currentLineIndex) { _, newIndex in
                 guard let index = newIndex, !hasScrolledManually else { return }
                 let targetID = lines[index].id
                 withAnimation(.easeInOut(duration: 0.3)) {
@@ -55,13 +57,27 @@ struct LyricsView: View {
         let isCurrent = index == currentLineIndex
         let isPast = currentLineIndex.map { index < $0 } ?? false
 
-        Text(line.text)
-            .font(.title2)
-            .fontWeight(isCurrent ? .bold : .medium)
-            .foregroundStyle(isCurrent ? .primary : (isPast ? .tertiary : .secondary))
-            .scaleEffect(isCurrent ? 1.05 : 1.0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
-            .animation(.easeInOut(duration: 0.25), value: isCurrent)
+        HStack {
+            Text(line.text)
+                .font(.title2)
+                .fontWeight(.bold)
+                .foregroundStyle(
+                    .primary.opacity(
+                        isCurrent
+                            ? 0.45 + 0.55 * currentLineProgress
+                            : (isPast ? 0.25 : 0.55)
+                    )
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+                .onTapGesture { onLineTapped?(line) }
+                .animation(.easeInOut(duration: 0.25), value: isCurrent)
+        }
+        .scaleEffect(
+            isCurrent ? 0.9 + 0.1 * currentLineProgress : 0.9,
+            anchor: .leading
+        )
+        .animation(.easeInOut(duration: 0.25), value: isCurrent)
     }
 }

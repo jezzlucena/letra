@@ -1,11 +1,16 @@
 import MediaPlayer
 import SwiftUI
 
-/// Compact bar showing album artwork, track title, artist, and playback indicator.
+/// Compact bar showing album artwork, track title, artist, and playback controls.
 struct NowPlayingBar: View {
     let track: NowPlayingTrack
     let artwork: MPMediaItemArtwork?
     let isPlaying: Bool
+    var onTitleTapped: (() -> Void)?
+    var onArtistTapped: (() -> Void)?
+    var onPrevious: (() -> Void)?
+    var onPlayPause: (() -> Void)?
+    var onNext: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -18,20 +23,34 @@ struct NowPlayingBar: View {
                 Text(track.title)
                     .font(.headline)
                     .lineLimit(1)
+                    .onTapGesture { onTitleTapped?() }
 
                 Text(track.artist)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .onTapGesture { onArtistTapped?() }
             }
 
             Spacer()
 
-            // Playback indicator
-            Image(systemName: isPlaying ? "waveform" : "pause.fill")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .symbolEffect(.variableColor.iterative, isActive: isPlaying)
+            HStack(spacing: 20) {
+                Button { onPrevious?() } label: {
+                    Image(systemName: "backward.fill")
+                        .font(.title3)
+                }
+
+                Button { onPlayPause?() } label: {
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .font(.title3)
+                }
+
+                Button { onNext?() } label: {
+                    Image(systemName: "forward.fill")
+                        .font(.title3)
+                }
+            }
+            .foregroundStyle(.primary)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)

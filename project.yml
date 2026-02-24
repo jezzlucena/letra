@@ -2,7 +2,7 @@ name: Letra
 options:
   bundleIdPrefix: com.jezzlucena
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "17.6"
   xcodeVersion: "15.0"
   generateEmptyDirectories: true
 
@@ -21,6 +21,7 @@ targets:
       - path: Letra
         excludes:
           - "Preview Content/**"
+      - path: Shared
     resources:
       - path: Letra/Resources/Assets.xcassets
       - path: Letra/Preview Content
@@ -43,3 +44,28 @@ targets:
       - framework: MediaPlayer.framework
         embed: false
       - sdk: MusicKit.framework
+      - target: LetraWidgetExtension
+
+  LetraWidgetExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget:
+      iOS: "17.0"
+    sources:
+      - path: LetraWidget
+      - path: Shared
+      - path: Letra/Models/LyricLine.swift
+      - path: Letra/Services/LyricsService.swift
+      - path: Letra/Utilities/LRCParser.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jezzlucena.letra.widget
+        INFOPLIST_FILE: LetraWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LetraWidget/LetraWidget.entitlements
+        DEVELOPMENT_TEAM: X45TB5GAB9
+        SWIFT_EMIT_LOC_STRINGS: YES
+    entitlements:
+      path: LetraWidget/LetraWidget.entitlements
+    dependencies:
+      - framework: MediaPlayer.framework
+        embed: false

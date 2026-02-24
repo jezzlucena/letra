@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import WidgetKit
 
 /// Coordinates the music player service and lyrics service to provide
 /// the current lyric line synced with playback.
@@ -11,6 +12,7 @@ final class LyricsViewModel: ObservableObject {
 
     @Published var lines: [LyricLine] = []
     @Published var currentLineIndex: Int? = nil
+    @Published var currentLineProgress: CGFloat = 0
     @Published var isLoadingLyrics: Bool = false
     @Published var lyricsUnavailable: Bool = false
 
@@ -28,10 +30,11 @@ final class LyricsViewModel: ObservableObject {
 
     // MARK: - Init
 
-    init(musicPlayer: MusicPlayerService = MusicPlayerService()) {
-        self.musicPlayer = musicPlayer
+    init(musicPlayer: MusicPlayerService? = nil) {
+        self.musicPlayer = musicPlayer ?? MusicPlayerService()
         observeTrackChanges()
         observePlaybackTime()
+        observePlaybackState()
     }
 
     // MARK: - Private
@@ -44,6 +47,16 @@ final class LyricsViewModel: ObservableObject {
                 Task { [weak self] in
                     await self?.fetchLyrics(for: track)
                 }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func observePlaybackState() {
+        musicPlayer.$isPlaying
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.syncWidgetData()
             }
             .store(in: &cancellables)
     }
@@ -80,7 +93,27 @@ final class LyricsViewModel: ObservableObject {
         } else {
             lines = fetchedLines
             updateCurrentLine(for: musicPlayer.playbackTime)
+            syncWidgetData()
         }
+    }
+
+    func seekToLine(_ line: LyricLine) {
+        musicPlayer.seek(to: line.time)
+        syncWidgetData()
+    }
+
+    private func syncWidgetData() {
+        guard !lines.isEmpty else { return }
+        let data = LyricsWidgetData(
+            lines: lines.map { WidgetLyricLine(time: $0.time, text: $0.text) },
+            trackTitle: musicPlayer.currentTrack.title,
+            trackArtist: musicPlayer.currentTrack.artist,
+            referenceDate: Date(),
+            referencePosition: musicPlayer.playbackTime,
+            isPlaying: musicPlayer.isPlaying
+        )
+        LyricsWidgetStore.save(data)
+        WidgetCenter.shared.reloadTimelines(ofKind: "LyricsWidget")
     }
 
     private func updateCurrentLine(for time: TimeInterval) {
@@ -99,6 +132,14 @@ final class LyricsViewModel: ObservableObject {
         if newIndex != currentLineIndex {
             currentLineIndex = newIndex
             onLineChanged?(newIndex, lines)
+        }
+
+        // Calculate progress within the current line (0 → 1) over a fixed 1-second duration
+        if let idx = newIndex {
+            let elapsed = time - lines[idx].time
+            currentLineProgress = CGFloat(min(max(elapsed, 0), 1))
+        } else {
+            currentLineProgress = 0
         }
     }
 }

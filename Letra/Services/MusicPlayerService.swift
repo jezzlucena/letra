@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import MediaPlayer
 import MusicKit
+import UIKit
 
 /// Observes the system music player for now-playing changes and playback position.
 @MainActor
@@ -105,6 +106,45 @@ final class MusicPlayerService: ObservableObject {
             Task { @MainActor [weak self] in
                 self?.playbackTime = self?.player.currentPlaybackTime ?? 0
             }
+        }
+    }
+
+    func togglePlayPause() {
+        if player.playbackState == .playing {
+            player.pause()
+        } else {
+            player.play()
+        }
+    }
+
+    func skipToNextItem() {
+        player.skipToNextItem()
+    }
+
+    func skipToPreviousItem() {
+        player.skipToPreviousItem()
+    }
+
+    func seek(to time: TimeInterval) {
+        player.currentPlaybackTime = time
+        playbackTime = time
+    }
+
+    func openNowPlaying() {
+        if let url = URL(string: "music://") {
+            UIApplication.shared.open(url)
+        }
+    }
+
+    func openArtist() async {
+        let artistName = currentTrack.artist
+        guard !artistName.isEmpty else { return }
+        var request = MusicCatalogSearchRequest(term: artistName, types: [Artist.self])
+        request.limit = 1
+        if let response = try? await request.response(),
+           let artist = response.artists.first,
+           let url = artist.url {
+            await UIApplication.shared.open(url)
         }
     }
 

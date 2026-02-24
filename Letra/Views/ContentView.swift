@@ -34,7 +34,12 @@ struct ContentView: View {
                     NowPlayingBar(
                         track: viewModel.musicPlayer.currentTrack,
                         artwork: viewModel.musicPlayer.currentArtwork,
-                        isPlaying: viewModel.musicPlayer.isPlaying
+                        isPlaying: viewModel.musicPlayer.isPlaying,
+                        onTitleTapped: { viewModel.musicPlayer.openNowPlaying() },
+                        onArtistTapped: { Task { await viewModel.musicPlayer.openArtist() } },
+                        onPrevious: { viewModel.musicPlayer.skipToPreviousItem() },
+                        onPlayPause: { viewModel.musicPlayer.togglePlayPause() },
+                        onNext: { viewModel.musicPlayer.skipToNextItem() }
                     )
 
                     Divider()
@@ -46,7 +51,11 @@ struct ContentView: View {
                     } else {
                         LyricsView(
                             lines: viewModel.lines,
-                            currentLineIndex: viewModel.currentLineIndex
+                            currentLineIndex: viewModel.currentLineIndex,
+                            currentLineProgress: viewModel.currentLineProgress,
+                            onLineTapped: { line in
+                                viewModel.seekToLine(line)
+                            }
                         )
                     }
                 }
